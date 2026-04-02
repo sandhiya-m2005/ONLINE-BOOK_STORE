@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout — BookStore</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ink: #1a1a2e;
+            --paper: #fdfaf5;
+            --accent: #c0392b;
+            --gold: #d4a017;
+            --muted: #6b6b6b;
+        }
+        body { font-family: 'DM Sans', sans-serif; background: var(--paper); color: var(--ink); }
+        .navbar-custom { background: var(--ink); padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between; }
+        .navbar-brand-text { font-family: 'Playfair Display', serif; font-size: 1.5rem; color: #d4a017; text-decoration: none; }
+        .navbar-links a { color: #ccc; text-decoration: none; margin-left: 1.5rem; font-size: 0.9rem; }
+        .navbar-links a:hover { color: #fff; }
+        .checkout-card { background: #fff; border-radius: 16px; box-shadow: 0 4px 30px rgba(0,0,0,0.08); padding: 2.5rem; margin-top: 2rem; animation: fadeUp 0.5s ease both; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .section-title { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 700; margin-bottom: 1.5rem; color: var(--ink); }
+        .order-table th { background: #f8f8f8; font-weight: 600; font-size: 0.9rem; }
+        .order-total { font-family: 'Playfair Display', serif; font-size: 1.4rem; color: var(--accent); font-weight: 700; }
+        .payment-option { border: 2px solid #e0e0e0; border-radius: 12px; padding: 1rem 1.5rem; margin-bottom: 1rem; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 1rem; }
+        .payment-option:hover { border-color: var(--ink); background: #f9f9f9; }
+        .payment-option.selected { border-color: var(--ink); background: #f0f4ff; }
+        .payment-option input[type="radio"] { accent-color: var(--ink); width: 18px; height: 18px; }
+        .payment-icon { font-size: 1.8rem; }
+        .payment-label { font-weight: 500; font-size: 1rem; }
+        .payment-desc { font-size: 0.82rem; color: var(--muted); }
+        .upi-form, .card-form, .netbanking-form { display: none; background: #f8f9ff; border-radius: 10px; padding: 1.2rem; margin-top: 0.5rem; margin-bottom: 1rem; }
+        .form-control { border-radius: 8px; border: 1.5px solid #ddd; padding: 0.7rem 1rem; font-size: 0.95rem; }
+        .form-control:focus { border-color: var(--ink); box-shadow: none; }
+        .form-label { font-weight: 500; font-size: 0.88rem; margin-bottom: 4px; }
+        .btn-pay { background: var(--ink); color: #fff; border: none; padding: 1rem 3rem; border-radius: 10px; font-size: 1.1rem; font-weight: 600; width: 100%; cursor: pointer; transition: background 0.2s, transform 0.15s; margin-top: 1.5rem; }
+        .btn-pay:hover { background: var(--accent); transform: translateY(-2px); }
+        .divider { border: none; border-top: 1px solid #eee; margin: 2rem 0; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar-custom">
+    <a href="{% url 'home' %}" class="navbar-brand-text">📚 BookStore</a>
+    <div class="navbar-links">
+        <a href="{% url 'home' %}">Home</a>
+        <a href="{% url 'cart' %}">🛒 Cart</a>
+    </div>
+</nav>
+
+<div class="container" style="max-width: 700px;">
+
+    <!-- ✅ REAL FORM THAT POSTS TO DJANGO -->
+    <form method="POST" action="{% url 'place_order' %}" id="orderForm">
+        {% csrf_token %}
+        <!-- Hidden field to carry payment method -->
+        <input type="hidden" name="payment_method" id="payment_method_input" value="COD">
+
+        <div class="checkout-card">
+            <h2 class="section-title">🛒 Order Summary</h2>
+            {% if items %}
+            <table class="table order-table">
+                <thead>
+                    <tr>
+                        <th>Book</th>
+                        <th>Qty</th>
+                        <th>Price</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td>{{ item.book.title }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>₹{{ item.book.price }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+            <div class="text-end">
+                <span class="order-total">Total: ₹{{ total }}</span>
+            </div>
+        </div>
+
+        <div class="checkout-card">
+            <h2 class="section-title">💳 Choose Payment Method</h2>
+
+            <!-- UPI -->
+            <div class="payment-option" onclick="selectPayment('UPI', this)">
+                <input type="radio" name="payment" value="UPI">
+                <span class="payment-icon">📱</span>
+                <div>
+                    <div class="payment-label">UPI</div>
+                    <div class="payment-desc">Google Pay, PhonePe, Paytm, BHIM</div>
+                </div>
+            </div>
+            <div class="upi-form" id="upi-form">
+                <label class="form-label">Enter UPI ID</label>
+                <input type="text" class="form-control" placeholder="yourname@upi">
+            </div>
+
+            <!-- Credit / Debit Card -->
+            <div class="payment-option" onclick="selectPayment('Card', this)">
+                <input type="radio" name="payment" value="Card">
+                <span class="payment-icon">💳</span>
+                <div>
+                    <div class="payment-label">Credit / Debit Card</div>
+                    <div class="payment-desc">Visa, Mastercard, RuPay</div>
+                </div>
+            </div>
+            <div class="card-form" id="Card-form">
+                <label class="form-label">Card Number</label>
+                <input type="text" class="form-control mb-2" placeholder="1234 5678 9012 3456" maxlength="19" oninput="formatCard(this)">
+                <div class="row">
+                    <div class="col-6">
+                        <label class="form-label">Expiry Date</label>
+                        <input type="text" class="form-control" placeholder="MM/YY" maxlength="5">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">CVV</label>
+                        <input type="password" class="form-control" placeholder="***" maxlength="3">
+                    </div>
+                </div>
+                <label class="form-label mt-2">Name on Card</label>
+                <input type="text" class="form-control" placeholder="Your Name">
+            </div>
+
+            <!-- Net Banking -->
+            <div class="payment-option" onclick="selectPayment('NetBanking', this)">
+                <input type="radio" name="payment" value="NetBanking">
+                <span class="payment-icon">🏦</span>
+                <div>
+                    <div class="payment-label">Net Banking</div>
+                    <div class="payment-desc">All major banks supported</div>
+                </div>
+            </div>
+            <div class="netbanking-form" id="NetBanking-form">
+                <label class="form-label">Select Bank</label>
+                <select class="form-control">
+                    <option value="">-- Select Your Bank --</option>
+                    <option>State Bank of India</option>
+                    <option>HDFC Bank</option>
+                    <option>ICICI Bank</option>
+                    <option>Axis Bank</option>
+                    <option>Kotak Mahindra Bank</option>
+                    <option>Punjab National Bank</option>
+                    <option>Bank of Baroda</option>
+                    <option>Canara Bank</option>
+                </select>
+            </div>
+
+            <!-- Cash on Delivery -->
+            <div class="payment-option selected" onclick="selectPayment('COD', this)">
+                <input type="radio" name="payment" value="COD" checked>
+                <span class="payment-icon">💵</span>
+                <div>
+                    <div class="payment-label">Cash on Delivery</div>
+                    <div class="payment-desc">Pay when your books arrive</div>
+                </div>
+            </div>
+
+            <hr class="divider">
+            <div class="text-end order-total mb-3">Total: ₹{{ total }}</div>
+
+            <!-- ✅ THIS BUTTON NOW SUBMITS THE REAL FORM -->
+            <button type="button" class="btn-pay" onclick="submitOrder()">
+                🔒 Place Order & Pay ₹{{ total }}
+            </button>
+        </div>
+
+    </form>
+
+</div>
+
+<script>
+    function selectPayment(method, el) {
+        document.querySelectorAll('.payment-option').forEach(o => o.classList.remove('selected'));
+        el.classList.add('selected');
+        el.querySelector('input[type="radio"]').checked = true;
+
+        document.querySelectorAll('.upi-form, .card-form, .netbanking-form').forEach(f => f.style.display = 'none');
+
+        const form = document.getElementById(method + '-form');
+        if (form) form.style.display = 'block';
+
+        // ✅ Update hidden payment method field
+        document.getElementById('payment_method_input').value = method;
+    }
+
+    function formatCard(input) {
+        let v = input.value.replace(/\D/g, '').substring(0, 16);
+        input.value = v.replace(/(.{4})/g, '$1 ').trim();
+    }
+
+    function submitOrder() {
+        const selected = document.querySelector('input[name="payment"]:checked');
+        if (!selected) {
+            alert('Please select a payment method!');
+            return;
+        }
+        // Update hidden field and submit real form to Django
+        document.getElementById('payment_method_input').value = selected.value;
+        document.getElementById('orderForm').submit();
+    }
+</script>
+
+</body>
+</html>

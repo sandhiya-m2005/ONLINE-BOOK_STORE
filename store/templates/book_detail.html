@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ book.title }} — BookStore</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ink: #1a1a2e;
+            --paper: #fdfaf5;
+            --accent: #c0392b;
+            --gold: #d4a017;
+            --muted: #6b6b6b;
+            --ai-bg: #f0f4ff;
+            --ai-border: #4a6fa5;
+        }
+        body { font-family: 'DM Sans', sans-serif; background: var(--paper); color: var(--ink); }
+
+        .navbar-custom {
+            background: var(--ink); padding: 1rem 2rem;
+            display: flex; align-items: center; justify-content: space-between;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .navbar-brand-text {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem; color: #d4a017; text-decoration: none;
+        }
+        .navbar-links a { color: #ccc; text-decoration: none; margin-left: 1.5rem; font-size: 0.9rem; }
+        .navbar-links a:hover { color: #fff; }
+        .cart-badge {
+            background: var(--accent); color: white;
+            font-size: 0.75rem; padding: 2px 7px; border-radius: 20px; margin-left: 4px;
+        }
+
+        .breadcrumb-section { padding: 1rem 0 0; }
+        .breadcrumb-section a { color: var(--muted); text-decoration: none; font-size: 0.88rem; }
+        .breadcrumb-section a:hover { color: var(--accent); }
+        .breadcrumb-section span { color: var(--muted); font-size: 0.88rem; }
+
+        .book-card {
+            background: #fff; border-radius: 16px;
+            box-shadow: 0 4px 30px rgba(0,0,0,0.08);
+            padding: 2.5rem; margin-top: 1.5rem;
+            animation: fadeUp 0.5s ease both;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .book-image-wrap { border-radius: 10px; overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.18); }
+        .book-image-wrap img { width: 100%; height: 380px; object-fit: cover; display: block; }
+        .no-image {
+            width: 100%; height: 380px;
+            background: linear-gradient(135deg, #2c3e50, #4a6fa5);
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-family: 'Playfair Display', serif;
+            font-size: 1.1rem; border-radius: 10px;
+        }
+
+        .book-category {
+            display: inline-block; background: #fff0f0; color: var(--accent);
+            font-size: 0.78rem; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 1.5px; padding: 4px 12px; border-radius: 20px; margin-bottom: 1rem;
+        }
+        .book-title { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 700; margin-bottom: 0.4rem; }
+        .book-author { color: var(--muted); font-size: 0.95rem; margin-bottom: 1.2rem; }
+        .book-price { font-family: 'Playfair Display', serif; font-size: 2rem; color: var(--accent); font-weight: 700; margin-bottom: 1.2rem; }
+        .book-description { color: #444; font-size: 0.97rem; line-height: 1.8; margin-bottom: 2rem; border-left: 3px solid var(--gold); padding-left: 1rem; }
+
+        .btn-cart {
+            background: var(--ink); color: #fff; border: none;
+            padding: 0.8rem 2rem; border-radius: 8px; font-size: 1rem;
+            text-decoration: none; display: inline-block; transition: background 0.2s, transform 0.15s;
+        }
+        .btn-cart:hover { background: var(--accent); color: #fff; transform: translateY(-2px); }
+        .btn-back {
+            background: transparent; color: var(--muted); border: 1.5px solid #ddd;
+            padding: 0.8rem 1.5rem; border-radius: 8px; font-size: 0.95rem;
+            text-decoration: none; display: inline-block; transition: all 0.2s; margin-right: 0.8rem;
+        }
+        .btn-back:hover { border-color: var(--ink); color: var(--ink); }
+
+        .ai-summary-card {
+            background: var(--ai-bg); border-left: 5px solid var(--ai-border);
+            border-radius: 12px; padding: 2rem; margin-top: 2.5rem;
+            animation: fadeUp 0.6s ease 0.2s both;
+        }
+        .ai-summary-header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1rem; }
+        .ai-badge {
+            background: var(--ai-border); color: white; font-size: 0.72rem;
+            font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px;
+            padding: 3px 10px; border-radius: 20px;
+        }
+        .ai-summary-title { font-family: 'Playfair Display', serif; font-size: 1.2rem; font-weight: 700; color: var(--ai-border); }
+        .ai-summary-text { color: #333; font-size: 0.97rem; line-height: 1.85; }
+        .ai-unavailable { color: var(--muted); font-style: italic; font-size: 0.93rem; }
+        .ai-divider { border: none; border-top: 1px solid #d0d9ec; margin: 1rem 0; }
+        .ai-footer-note { font-size: 0.78rem; color: #888; margin-top: 0.8rem; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar-custom">
+    <a href="{% url 'home' %}" class="navbar-brand-text">📚 BookStore</a>
+    <div class="navbar-links">
+        <a href="{% url 'home' %}">Home</a>
+        <a href="{% url 'cart' %}">
+            🛒 Cart
+            {% if cart_count %}<span class="cart-badge">{{ cart_count }}</span>{% endif %}
+        </a>
+    </div>
+</nav>
+
+<div class="container" style="max-width:960px;">
+
+    <div class="breadcrumb-section">
+        <a href="{% url 'home' %}">← Home</a>
+        <span> / {{ book.title }}</span>
+    </div>
+
+    <div class="book-card">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="book-image-wrap">
+                    {% if book.image %}
+                        <img src="{{ book.image.url }}" alt="{{ book.title }}">
+                    {% else %}
+                        <div class="no-image">No Cover</div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-md-8">
+                {% if book.category %}
+                    <span class="book-category">{{ book.category }}</span>
+                {% endif %}
+                <h1 class="book-title">{{ book.title }}</h1>
+                <p class="book-author">by <strong>{{ book.author }}</strong></p>
+                <div class="book-price">₹{{ book.price }}</div>
+                <p class="book-description">{{ book.description }}</p>
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <a href="{% url 'home' %}" class="btn-back">← Back</a>
+                    <a href="{% url 'add_to_cart' book.id %}" class="btn-cart">🛒 Add to Cart</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="ai-summary-card">
+        <div class="ai-summary-header">
+            <span class="ai-badge">AI</span>
+            <span class="ai-summary-title">Gemini Book Summary</span>
+        </div>
+        <hr class="ai-divider">
+        {% if summary %}
+            <p class="ai-summary-text">{{ summary }}</p>
+        {% else %}
+            <p class="ai-unavailable">⚠️ AI summary is currently unavailable for this book.</p>
+        {% endif %}
+        <p class="ai-footer-note">✨ Generated by Google Gemini AI</p>
+    </div>
+
+    <div style="height:3rem;"></div>
+</div>
+
+</body>
+</html>
